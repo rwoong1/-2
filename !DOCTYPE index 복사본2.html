@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>출석 체크</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      padding: 50px;
+    }
+    .box {
+      border: 1px solid #ddd;
+      padding: 30px;
+      border-radius: 10px;
+      display: inline-block;
+    }
+    .loading {
+      font-size: 18px;
+    }
+    .error {
+      color: red;
+      font-weight: bold;
+    }
+    .success {
+      color: green;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2>📍 출석 체크</h2>
+  <p class="loading" id="status">위치 확인 중입니다...</p>
+</div>
+
+<script>
+  // ✅ 기준 좌표 (녹촌리 22-19)
+  const targetLat = 37.7009;
+  const targetLng = 127.1895;
+
+  // ✅ 허용 반경 (미터)
+  const ALLOW_DISTANCE = 50;
+
+  // 📏 거리 계산 함수 (정확한 방식)
+  function getDistance(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) *
+      Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  function success(position) {
+    const lat = position.coords.latitude;
+    const lng = position.coords.longitude;
+    const accuracy = position.coords.accuracy;
+
+    const distance = getDistance(lat, lng, targetLat, targetLng);
+
+    if (distance <= ALLOW_DISTANCE) {
+      document.getElementById("status").innerHTML =
+        "✅ 확인 완료! 출석 페이지로 이동합니다...";
+      document.getElementById("status").className = "success";
+
+      setTimeout(() => {
+        window.location.href = "https://docs.google.com/forms/d/e/1FAIpQLSeLlhDSyh17LlAliRUFQbu_neEf-jAgYFs59pXlNDZIkL73bQ/viewform?usp=dialog";
+      }, 1000);
+
+    } else {
+      document.getElementById("status").innerHTML =
+        "❌ 해당 장소에서만 가능합니다.<br>현재 거리: " +
+        Math.round(distance) + "m<br>(GPS 정확도: ±" + Math.round(accuracy) + "m)";
+      document.getElementById("status").className = "error";
+    }
+  }
+
+  function error() {
+    document.getElementById("status").innerHTML =
+      "❌ 위치 권한을 허용해주세요.<br>설정에서 위치 접근 허용 필요";
+    document.getElementById("status").className = "error";
+  }
+
+  // 📡 위치 요청 (정확도 높임)
+  navigator.geolocation.getCurrentPosition(success, error, {
+    enableHighAccuracy: true,
+    timeout: 7000,
+    maximumAge: 0
+  });
+</script>
+
+</body>
+</html>
